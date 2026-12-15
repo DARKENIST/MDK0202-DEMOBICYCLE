@@ -225,3 +225,27 @@ INSERT INTO OrderContents (Id, Amount, OrderId, ProductId) VALUES
 (4, 3, 3, 3),
 (5, 1, 4, 4);
 SET IDENTITY_INSERT OrderContents OFF;
+
+
+
+
+
+USE DE2var;
+GO
+
+-- =========================================================
+-- 0. Удалить FK, чтобы переименование прошло без конфликтов
+-- =========================================================
+DROP TABLE IF EXISTS dbo.OrderContents;
+DROP TABLE IF EXISTS dbo.Orders;
+DROP TABLE IF EXISTS dbo.Users;
+DROP TABLE IF EXISTS dbo.Products;
+DROP TABLE IF EXISTS dbo.Measurements;
+DROP TABLE IF EXISTS dbo.Suppliers;
+DROP TABLE IF EXISTS dbo.Producers;
+DROP TABLE IF EXISTS dbo.Categories;
+DROP TABLE IF EXISTS dbo.PickupPoints;
+DROP TABLE IF EXISTS dbo.Statuses;
+DROP TABLE IF EXISTS dbo.Roles;
+DROP TABLE IF EXISTS dbo.Auth;
+GO
