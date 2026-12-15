@@ -1,53 +1,56 @@
+-- =========================================================
+-- 1. Таблицы без внешних зависимостей
+-- =========================================================
+
 CREATE TABLE Auth (
-    Id BIGINT PRIMARY KEY,
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
     Login VARCHAR(255) NOT NULL,
-    Password VARCHAR(255) NUT NULL,
+    Password VARCHAR(255) NOT NULL
 );
 
-CREATE TABLE Categories (
-    Id BIGINT PRIMARY KEY,
-    Name NVARCHAR(255) NOT NULL
-);
-
-CREATE TABLE Measurements (
-    Id BIGINT PRIMARY KEY,
+CREATE TABLE Roles (
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(100) NOT NULL
 );
 
-
-CREATE TABLE Orders (
-    Id BIGINT PRIMARY KEY,
-    DateOfOrdering DATE NOT NULL,
-    DateOfDelivery DATE NOT NULL,
-    Surname NVARCHAR(255) NOT NULL,
-    Name NVARCHAR(255) NOT NULL,
-    MiddleName NVARCHAR(255) NULL,
-    Code NVARCHAR(255) NOT NULL,
-    CONSTRAINT FK_Orders_PickupPoint FOREIGN KEY (PickupPointId) REFERENCES PickupPoints(Id),
-    CONSTRAINT FK_Orders_Status FOREIGN KEY (StatusId) REFERENCES Statuses(Id)
-);
-
-CREATE TABLE OrderContents (
-    Id BIGINT PRIMARY KEY,
-    Amount BIGINT NOT NULL,
-    CONSTRAINT FK_OrderContents_Orders FOREIGN KEY (OrderId) REFERENCES Orders(Id) ON DELETE CASCADE,
-    CONSTRAINT FK_OrderContents_Products FOREIGN KEY (ProductId) REFERENCES Products(Id)
+CREATE TABLE Statuses (
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL
 );
 
 CREATE TABLE PickupPoints (
-    Id BIGINT PRIMARY KEY,
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
     [Index] NVARCHAR(20) NOT NULL,
     Address NVARCHAR(500) NOT NULL
 );
 CREATE INDEX IX_PickupPoints_Index ON PickupPoints([Index]);
 
 CREATE TABLE Producers (
-    Id BIGINT PRIMARY KEY,
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(255) NOT NULL
 );
 
+CREATE TABLE Suppliers (
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(255) NOT NULL
+);
+
+CREATE TABLE Categories (
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(255) NOT NULL
+);
+
+CREATE TABLE Measurements (
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL
+);
+
+-- =========================================================
+-- 2. Products
+-- =========================================================
+
 CREATE TABLE Products (
-    Id BIGINT PRIMARY KEY,
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
     Article NVARCHAR(100) NOT NULL,
     Name NVARCHAR(255) NOT NULL,
     Cost DECIMAL(18, 2) NOT NULL,
@@ -55,160 +58,170 @@ CREATE TABLE Products (
     Amount BIGINT NOT NULL,
     Description NVARCHAR(MAX) NOT NULL,
     Image NVARCHAR(1000) NULL,
+    MeasurementId BIGINT NOT NULL,
+    SupplierId    BIGINT NOT NULL,
+    ProducerId    BIGINT NOT NULL,
+    CategoryId    BIGINT NOT NULL,
     CONSTRAINT FK_Products_Measurements FOREIGN KEY (MeasurementId) REFERENCES Measurements(Id),
-    CONSTRAINT FK_Products_Suppliers FOREIGN KEY (SupplierId) REFERENCES Suppliers(Id),
-    CONSTRAINT FK_Products_Producers FOREIGN KEY (ProducerId) REFERENCES Producers(Id),
-    CONSTRAINT FK_Products_Categories FOREIGN KEY (CategoryId) REFERENCES Categories(Id)
+    CONSTRAINT FK_Products_Suppliers    FOREIGN KEY (SupplierId)    REFERENCES Suppliers(Id),
+    CONSTRAINT FK_Products_Producers    FOREIGN KEY (ProducerId)    REFERENCES Producers(Id),
+    CONSTRAINT FK_Products_Categories   FOREIGN KEY (CategoryId)    REFERENCES Categories(Id)
 );
 
-CREATE TABLE Roles (
-    Id BIGINT PRIMARY KEY,
-    Name NVARCHAR(100) NOT NULL
-);
-
-CREATE TABLE Statuses (
-    Id BIGINT PRIMARY KEY,
-    Name NVARCHAR(100) NOT NULL
-);
-
-CREATE TABLE Suppliers (
-    Id BIGINT PRIMARY KEY,
-    Name NVARCHAR(255) NOT NULL
-);
+-- =========================================================
+-- 3. Users
+-- =========================================================
 
 CREATE TABLE Users (
-    Id BIGINT PRIMARY KEY,
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
     Surname NVARCHAR(255) NOT NULL,
     Name NVARCHAR(255) NOT NULL,
     MiddleName NVARCHAR(255) NULL,
+    RoleId BIGINT NOT NULL,
+    AuthId BIGINT NOT NULL,
     CONSTRAINT FK_Users_Roles FOREIGN KEY (RoleId) REFERENCES Roles(Id),
-    CONSTRAINT FK_Users_Auth FOREIGN KEY (AuthId) REFERENCES Auth(Id)
+    CONSTRAINT FK_Users_Auth  FOREIGN KEY (AuthId) REFERENCES Auth(Id)
 );
 
+-- =========================================================
+-- 4. Orders
+-- =========================================================
 
--- 1. Таблицы-справочники и базовые сущности
+CREATE TABLE Orders (
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    DateOfOrdering DATE NOT NULL,
+    DateOfDelivery DATE NOT NULL,
+    Surname NVARCHAR(255) NOT NULL,
+    Name NVARCHAR(255) NOT NULL,
+    MiddleName NVARCHAR(255) NULL,
+    Code NVARCHAR(255) NOT NULL,
+    StatusId BIGINT NOT NULL,
+    PickupPointId BIGINT NOT NULL,
+    CONSTRAINT FK_Orders_PickupPoint FOREIGN KEY (PickupPointId) REFERENCES PickupPoints(Id),
+    CONSTRAINT FK_Orders_Status      FOREIGN KEY (StatusId)      REFERENCES Statuses(Id)
+);
+
+-- =========================================================
+-- 5. OrderContents
+-- =========================================================
+
+CREATE TABLE OrderContents (
+    Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+    Amount BIGINT NOT NULL,
+    OrderId BIGINT NOT NULL,
+    ProductId BIGINT NOT NULL,
+    CONSTRAINT FK_OrderContents_Orders   FOREIGN KEY (OrderId)   REFERENCES Orders(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_OrderContents_Products FOREIGN KEY (ProductId) REFERENCES Products(Id)
+);
+
+-- =========================================================
+-- 6. Данные
+-- =========================================================
+
+SET IDENTITY_INSERT Auth ON;
 INSERT INTO Auth (Id, Login, Password) VALUES
 (1, 'admin', 'hashed_admin_pass'),
 (2, 'manager_ivan', 'hashed_pass_1'),
 (3, 'manager_petr', 'hashed_pass_2'),
 (4, 'client_anna', 'hashed_pass_3'),
 (5, 'client_mikhail', 'hashed_pass_4');
+SET IDENTITY_INSERT Auth OFF;
 
+SET IDENTITY_INSERT Roles ON;
 INSERT INTO Roles (Id, Name) VALUES
 (1, 'Администратор'),
 (2, 'Менеджер'),
 (3, 'Клиент'),
 (4, 'Бухгалтер'),
 (5, 'Кладовщик');
+SET IDENTITY_INSERT Roles OFF;
 
+SET IDENTITY_INSERT Statuses ON;
 INSERT INTO Statuses (Id, Name) VALUES
 (1, 'Новый'),
 (2, 'В обработке'),
 (3, 'Доставляется'),
 (4, 'Доставлен'),
 (5, 'Отменен');
+SET IDENTITY_INSERT Statuses OFF;
 
+SET IDENTITY_INSERT PickupPoints ON;
 INSERT INTO PickupPoints (Id, [Index], Address) VALUES
 (1, '0001', 'г. Москва, ул. Тверская, д. 1'),
 (2, '0002', 'г. Санкт-Петербург, Невский пр., д. 28'),
 (3, '0003', 'г. Казань, ул. Баумана, д. 15'),
 (4, '0004', 'г. Екатеринбург, ул. Вайнера, д. 10'),
 (5, '0005', 'г. Новосибирск, Красный пр., д. 25');
+SET IDENTITY_INSERT PickupPoints OFF;
 
+SET IDENTITY_INSERT Producers ON;
 INSERT INTO Producers (Id, Name) VALUES
 (1, 'ООО "ТехноПром"'),
 (2, 'ЗАО "АгроСнаб"'),
 (3, 'ИП Сидоров А.В.'),
 (4, 'ООО "МебельГрад"'),
 (5, 'АО "ЭлектроМир"');
+SET IDENTITY_INSERT Producers OFF;
 
+SET IDENTITY_INSERT Suppliers ON;
 INSERT INTO Suppliers (Id, Name) VALUES
 (1, 'ООО "ГлавСнаб"'),
 (2, 'ООО "РитейлЛогистик"'),
 (3, 'ИП Петров В.С.'),
 (4, 'ЗАО "ОптТорг"'),
 (5, 'ООО "Склад-М"');
+SET IDENTITY_INSERT Suppliers OFF;
 
+SET IDENTITY_INSERT Categories ON;
 INSERT INTO Categories (Id, Name) VALUES
 (1, 'Электроника'),
 (2, 'Бытовая техника'),
 (3, 'Одежда'),
 (4, 'Мебель'),
 (5, 'Продукты питания');
+SET IDENTITY_INSERT Categories OFF;
 
+SET IDENTITY_INSERT Measurements ON;
 INSERT INTO Measurements (Id, Name) VALUES
 (1, 'шт.'),
 (2, 'кг.'),
 (3, 'л.'),
 (4, 'м.'),
 (5, 'уп.');
+SET IDENTITY_INSERT Measurements OFF;
 
--- 2. Таблица товаров (ссылается на справочники выше)
+SET IDENTITY_INSERT Products ON;
 INSERT INTO Products (Id, Article, Name, Cost, Discount, Amount, Description, Image, MeasurementId, SupplierId, ProducerId, CategoryId) VALUES
-(1, 'ART-001', 'Смартфон X-Pro', 59999.00, 5, 50, 'Флагманский смартфон 256 Гб', '/images/xpro.jpg', 1, 1, 1, 1),
-(2, 'ART-002', 'Холодильник Frost', 45000.00, 10, 12, 'Двухкамерный, No Frost', '/images/frost.jpg', 1, 2, 2, 2),
-(3, 'ART-003', 'Джинсы Classic', 3500.00, 0, 200, 'Хлопок 98%, синий', '/images/jeans.jpg', 1, 3, 3, 3),
-(4, 'ART-004', 'Диван Comfort', 25000.00, 15, 8, 'Угловой, велюр, серый', '/images/sofa.jpg', 1, 4, 4, 4),
-(5, 'ART-005', 'Кофе в зернах', 1200.00, 0, 150, 'Арабика 1000г', '/images/coffee.jpg', 2, 5, 5, 5);
+(1, 'ART-001', 'Смартфон X-Pro',     59999.00,  5,  50, 'Флагманский смартфон 256 Гб', '/images/xpro.jpg',   1, 1, 1, 1),
+(2, 'ART-002', 'Холодильник Frost',  45000.00, 10,  12, 'Двухкамерный, No Frost',      '/images/frost.jpg',  1, 2, 2, 2),
+(3, 'ART-003', 'Джинсы Classic',      3500.00,  0, 200, 'Хлопок 98%, синий',           '/images/jeans.jpg',  1, 3, 3, 3),
+(4, 'ART-004', 'Диван Comfort',      25000.00, 15,   8, 'Угловой, велюр, серый',       '/images/sofa.jpg',   1, 4, 4, 4),
+(5, 'ART-005', 'Кофе в зернах',       1200.00,  0, 150, 'Арабика 1000г',               '/images/coffee.jpg', 2, 5, 5, 5);
+SET IDENTITY_INSERT Products OFF;
 
--- 3. Таблица пользователей (ссылается на Auth и Roles)
+SET IDENTITY_INSERT Users ON;
 INSERT INTO Users (Id, Surname, Name, MiddleName, RoleId, AuthId) VALUES
-(1, 'Иванов', 'Иван', 'Иванович', 1, 1),
-(2, 'Смирнов', 'Петр', 'Алексеевич', 2, 2),
-(3, 'Кузнецов', 'Сергей', 'Дмитриевич', 2, 3),
-(4, 'Волкова', 'Анна', 'Викторовна', 3, 4),
-(5, 'Морозов', 'Михаил', 'Петрович', 3, 5);
+(1, 'Иванов',   'Иван',    'Иванович',   1, 1),
+(2, 'Смирнов',  'Петр',    'Алексеевич', 2, 2),
+(3, 'Кузнецов', 'Сергей',  'Дмитриевич', 2, 3),
+(4, 'Волкова',  'Анна',    'Викторовна', 3, 4),
+(5, 'Морозов',  'Михаил',  'Петрович',   3, 5);
+SET IDENTITY_INSERT Users OFF;
 
--- 4. Таблица заказов (ссылается на Users, Statuses, PickupPoints)
+SET IDENTITY_INSERT Orders ON;
 INSERT INTO Orders (Id, DateOfOrdering, DateOfDelivery, Surname, Name, MiddleName, Code, StatusId, PickupPointId) VALUES
-(1, '2025-10-01', '2025-10-05', 'Волкова', 'Анна', 'Викторовна', 'ORD-00001', 4, 1),
-(2, '2025-10-02', '2025-10-07', 'Морозов', 'Михаил', 'Петрович', 'ORD-00002', 3, 2),
-(3, '2025-10-03', '2025-10-08', 'Смирнов', 'Петр', 'Алексеевич', 'ORD-00003', 2, 3),
-(4, '2025-10-04', '2025-10-09', 'Кузнецов', 'Сергей', 'Дмитриевич', 'ORD-00004', 1, 4),
-(5, '2025-10-05', '2025-10-10', 'Иванов', 'Иван', 'Иванович', 'ORD-00005', 4, 5);
+(1, '2025-10-01', '2025-10-05', 'Волкова',  'Анна',    'Викторовна', 'ORD-00001', 4, 1),
+(2, '2025-10-02', '2025-10-07', 'Морозов',  'Михаил',  'Петрович',   'ORD-00002', 3, 2),
+(3, '2025-10-03', '2025-10-08', 'Смирнов',  'Петр',    'Алексеевич', 'ORD-00003', 2, 3),
+(4, '2025-10-04', '2025-10-09', 'Кузнецов', 'Сергей',  'Дмитриевич', 'ORD-00004', 1, 4),
+(5, '2025-10-05', '2025-10-10', 'Иванов',   'Иван',    'Иванович',   'ORD-00005', 4, 5);
+SET IDENTITY_INSERT Orders OFF;
 
--- 5. Состав заказов (ссылается на Orders и Products)
+SET IDENTITY_INSERT OrderContents ON;
 INSERT INTO OrderContents (Id, Amount, OrderId, ProductId) VALUES
 (1, 1, 1, 1),
 (2, 2, 1, 5),
 (3, 1, 2, 2),
 (4, 3, 3, 3),
 (5, 1, 4, 4);
-
-
-
-
-------
-----
--- Products
-IF NOT EXISTS (SELECT 1 FROM sys.identity_columns WHERE object_id = OBJECT_ID('dbo.Products') AND name = 'Id')
-BEGIN
-    -- создаём новую таблицу с IDENTITY и копируем данные
-    CREATE TABLE Products_new (
-        Id BIGINT IDENTITY(1,1) PRIMARY KEY,
-        Article NVARCHAR(100) NOT NULL,
-        Name NVARCHAR(255) NOT NULL,
-        Cost DECIMAL(18,2) NOT NULL,
-        Discount BIGINT NOT NULL,
-        Amount BIGINT NOT NULL,
-        Description NVARCHAR(MAX) NOT NULL,
-        Image NVARCHAR(1000) NULL,
-        MeasurementId BIGINT NOT NULL,
-        SupplierId BIGINT NOT NULL,
-        ProducerId BIGINT NOT NULL,
-        CategoryId BIGINT NOT NULL,
-        CONSTRAINT FK_Products_Measurements FOREIGN KEY (MeasurementId) REFERENCES Measurements(Id),
-        CONSTRAINT FK_Products_Suppliers    FOREIGN KEY (SupplierId)    REFERENCES Suppliers(Id),
-        CONSTRAINT FK_Products_Producers    FOREIGN KEY (ProducerId)    REFERENCES Producers(Id),
-        CONSTRAINT FK_Products_Categories   FOREIGN KEY (CategoryId)    REFERENCES Categories(Id)
-    );
-
-    SET IDENTITY_INSERT Products_new ON;
-    INSERT INTO Products_new (Id, Article, Name, Cost, Discount, Amount, Description, Image, MeasurementId, SupplierId, ProducerId, CategoryId)
-    SELECT Id, Article, Name, Cost, Discount, Amount, Description, Image, MeasurementId, SupplierId, ProducerId, CategoryId FROM Products;
-    SET IDENTITY_INSERT Products_new OFF;
-
-    DROP TABLE Products;
-    EXEC sp_rename 'Products_new', 'Products';
-END
-GO
+SET IDENTITY_INSERT OrderContents OFF;
