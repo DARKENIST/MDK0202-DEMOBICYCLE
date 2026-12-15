@@ -174,3 +174,41 @@ INSERT INTO OrderContents (Id, Amount, OrderId, ProductId) VALUES
 (3, 1, 2, 2),
 (4, 3, 3, 3),
 (5, 1, 4, 4);
+
+
+
+
+------
+----
+-- Products
+IF NOT EXISTS (SELECT 1 FROM sys.identity_columns WHERE object_id = OBJECT_ID('dbo.Products') AND name = 'Id')
+BEGIN
+    -- создаём новую таблицу с IDENTITY и копируем данные
+    CREATE TABLE Products_new (
+        Id BIGINT IDENTITY(1,1) PRIMARY KEY,
+        Article NVARCHAR(100) NOT NULL,
+        Name NVARCHAR(255) NOT NULL,
+        Cost DECIMAL(18,2) NOT NULL,
+        Discount BIGINT NOT NULL,
+        Amount BIGINT NOT NULL,
+        Description NVARCHAR(MAX) NOT NULL,
+        Image NVARCHAR(1000) NULL,
+        MeasurementId BIGINT NOT NULL,
+        SupplierId BIGINT NOT NULL,
+        ProducerId BIGINT NOT NULL,
+        CategoryId BIGINT NOT NULL,
+        CONSTRAINT FK_Products_Measurements FOREIGN KEY (MeasurementId) REFERENCES Measurements(Id),
+        CONSTRAINT FK_Products_Suppliers    FOREIGN KEY (SupplierId)    REFERENCES Suppliers(Id),
+        CONSTRAINT FK_Products_Producers    FOREIGN KEY (ProducerId)    REFERENCES Producers(Id),
+        CONSTRAINT FK_Products_Categories   FOREIGN KEY (CategoryId)    REFERENCES Categories(Id)
+    );
+
+    SET IDENTITY_INSERT Products_new ON;
+    INSERT INTO Products_new (Id, Article, Name, Cost, Discount, Amount, Description, Image, MeasurementId, SupplierId, ProducerId, CategoryId)
+    SELECT Id, Article, Name, Cost, Discount, Amount, Description, Image, MeasurementId, SupplierId, ProducerId, CategoryId FROM Products;
+    SET IDENTITY_INSERT Products_new OFF;
+
+    DROP TABLE Products;
+    EXEC sp_rename 'Products_new', 'Products';
+END
+GO
